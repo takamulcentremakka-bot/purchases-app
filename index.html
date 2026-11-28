@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة المشتريات والموردين</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --success: #16a34a;
+            --bg: #f3f4f6;
+            --card: #ffffff;
+            --text: #1f2937;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background-color: var(--bg); color: var(--text); }
+        
+        /* شاشة تسجيل الدخول */
+        #login-screen {
+            display: flex; justify-content: center; align-items: center; height: 100vh;
+        }
+        .login-box {
+            background: var(--card); padding: 2rem; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 100%; max-width: 350px; text-align: center;
+        }
+        
+        /* الهيكل الرئيسي */
+        #app-screen { display: none; }
+        header {
+            background: var(--primary); color: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center;
+        }
+        nav {
+            background: #1e40af; padding: 0.5rem 2rem; display: flex; gap: 1rem;
+        }
+        nav button {
+            background: transparent; border: none; color: white; padding: 0.5rem 1rem; cursor: pointer; font-size: 1rem; border-radius: 4px;
+        }
+        nav button.active, nav button:hover { background: rgba(255,255,255,0.2); }
+        
+        .container { max-width: 1000px; margin: 2rem auto; padding: 0 1rem; }
+        .card { background: var(--card); padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 1.5rem; }
+        
+        /* بطاقات الإحصائيات */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+        .stat-card { background: var(--card); padding: 1.5rem; border-radius: 8px; border-right: 4px solid var(--primary); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .stat-card h3 { margin: 0 0 0.5rem 0; font-size: 0.9rem; color: #6b7280; }
+        .stat-card p { margin: 0; font-size: 1.8rem; font-weight: bold; }
+
+        /* النماذج والجداول */
+        .form-group { margin-bottom: 1rem; text-align: right; }
+        label { display: block; margin-bottom: 0.3rem; font-weight: 600; }
+        input, select { width: 100%; padding: 0.6rem; border: 1px solid #d1d5db; border-radius: 4px; font-size: 1rem; }
+        
+        .btn { padding: 0.6rem 1.2rem; border: none; border-radius: 4px; cursor: pointer; font-size: 0.95rem; color: white; }
+        .btn-primary { background: var(--primary); }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-danger { background: var(--danger); padding: 0.4rem 0.8rem; font-size: 0.85rem; }
+        .btn-warning { background: var(--warning); padding: 0.4rem 0.8rem; font-size: 0.85rem; }
+        .btn-logout { background: rgba(255,255,255,0.2); }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th, td { padding: 0.75rem; text-align: right; border-bottom: 1px solid #e5e7eb; }
+        th { background-color: #f9fafb; font-weight: 600; }
+        .section { display: none; }
+        .section.active { display: block; }
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+    </style>
+</head>
+<body>
+
+    <!-- 1. شاشة تسجيل الدخول -->
+    <div id="login-screen">
+        <div class="login-box">
+            <h2>إدارة المشتريات</h2>
+            <p style="color: #6b7280; font-size: 0.9rem;">البيانات الافتراضية: admin / 1234</p>
+            <div class="form-group">
+                <label>اسم المستخدم</label>
+                <input type="text" id="username" placeholder="admin">
+            </div>
+            <div class="form-group">
+                <label>كلمة المرور</label>
+                <input type="password" id="password" placeholder="1234">
+            </div>
+            <button class="btn btn-primary" style="width: 100%;" onclick="login()">تسجيل الدخول</button>
+            <p id="login-error" style="color: var(--danger); font-size: 0.85rem; display: none; margin-top: 10px;">بيانات الدخول غير صحيحة!</p>
+        </div>
+    </div>
+
+    <!-- 2. التطبيق الرئيسي -->
+    <div id="app-screen">
+        <header>
+            <h2 style="margin: 0;">نظام حسابات الموردين</h2>
+            <button class="btn btn-logout" onclick="logout()">تسجيل خروج</button>
+        </header>
+        <nav>
+            <button class="nav-btn active" onclick="switchTab('dashboard', this)">لوحة التحكم (Dashboard)</button>
+            <button class="nav-btn" onclick="switchTab('suppliers', this)">قائمة الموردين</button>
+            <button class="nav-btn" onclick="switchTab('invoices', this)">الفواتير</button>
+        </nav>
+
+        <div class="container">
+            <!-- قسم الدشبورد -->
+            <div id="dashboard" class="section active">
+                <h2>نظرة عامة</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>عدد الموردين</h3>
+                        <p id="stat-suppliers">0</p>
+                    </div>
+                    <div class="stat-card" style="border-color: var(--warning);">
+                        <h3>عدد الفواتير</h3>
+                        <p id="stat-invoices">0</p>
+                    </div>
+                    <div class="stat-card" style="border-color: var(--success);">
+                        <h3>إجمالي المشتريات (ريال)</h3>
+                        <p id="stat-total">0.00</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قسم الموردين -->
+            <div id="suppliers" class="section">
+                <div class="card">
+                    <h3 id="supplier-form-title">إضافة مورد جديد</h3>
+                    <input type="hidden" id="supplier-id">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>اسم الشركة الموردة *</label>
+                            <input type="text" id="sup-name" placeholder="مثال: شركة التوريدات الحديثة">
+                        </div>
+                        <div class="form-group">
+                            <label>رقم الهاتف</label>
+                            <input type="text" id="sup-phone" placeholder="05xxxxxxxx">
+                        </div>
+                        <div class="form-group">
+                            <label>ملاحظات / نوع البضاعة</label>
+                            <input type="text" id="sup-notes" placeholder="مواد بناء، إلكترونيات...">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="saveSupplier()">حفظ المورد</button>
+                    <button class="btn" style="background: #6b7280; display: none;" id="cancel-sup-btn" onclick="resetSupplierForm()">إلغاء التعديل</button>
+                </div>
+
+                <div class="card">
+                    <h3>قائمة الموردين المسجلين</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>اسم المورد</th>
+                                <th>رقم الهاتف</th>
+                                <th>ملاحظات</th>
+                                <th>إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="suppliers-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- قسم الفواتير -->
+            <div id="invoices" class="section">
+                <div class="card">
+                    <h3 id="invoice-form-title">إضافة فاتورة جديدة</h3>
+                    <input type="hidden" id="invoice-id">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>رقم الفاتورة *</label>
+                            <input type="text" id="inv-number" placeholder="INV-001">
+                        </div>
+                        <div class="form-group">
+                            <label>المورد *</label>
+                            <select id="inv-supplier"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>المبلغ الإجمالي *</label>
+                            <input type="number" id="inv-amount" placeholder="0.00">
+                        </div>
+                        <div class="form-group">
+                            <label>التاريخ</label>
+                            <input type="date" id="inv-date">
+                        </div>
+                        <div class="form-group">
+                            <label>حالة الدفع</label>
+                            <select id="inv-status">
+                                <option value="غير مدفوعة">غير مدفوعة (آجل)</option>
+                                <option value="مدفوعة">مدفوعة</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="saveInvoice()">حفظ الفاتورة</button>
+                    <button class="btn" style="background: #6b7280; display: none;" id="cancel-inv-btn" onclick="resetInvoiceForm()">إلغاء التعديل</button>
+                </div>
+
+                <div class="card">
+                    <h3>سجل الفواتير</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>رقم الفاتورة</th>
+                                <th>المورد</th>
+                                <th>المبلغ</th>
+                                <th>التاريخ</th>
+                                <th>الحالة</th>
